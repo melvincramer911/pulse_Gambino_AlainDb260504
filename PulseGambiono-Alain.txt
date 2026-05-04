@@ -1,0 +1,99 @@
+
+
+
+
+## listing all hosts by what they are
+
+Hosts-WebSideA:
+  - sapp001
+  - sapp002
+
+Hosts-WebSideB:
+  - sapp003
+  - sapp004
+
+Hosts-DatabaseHa:
+  - sDBS001
+  - sDBS002
+
+#/#
+
+
+## Grouping Hosts as I plant to patch them. 
+
+# Patch tasks can stop required services if you wish.
+HostGroup-DbAndWeb1:
+  - "{{ Task-FindSecondaryDbsHa_Null }}"
+  - "{{ Inventory-Hosts-WebSideA }}"
+
+# Patch tasks can stop required services if you wish.
+HostGroup-DbAndWeb2:
+  - "{{ Task-FindPrimaryDbsHa_Null }}"
+  - "{{ Inventory-Hosts-WebSideB }}"
+
+#/#
+
+
+##  Pre tasks that execute at the beginning and that is the only time they run.  
+
+PreTask-FindPrimaryDbsHa
+PreTask-FindSecondaryDbsHa
+PreTask-Snapshot 
+PreTask-MonitoringWindow
+PreTask-Diskspace
+PreTask-CPU
+PreTask-HasPatchesToApply
+PreTask-FailedPatches
+
+#/#
+
+
+## statuses you tasks that need updated all the time from the scripts ## 
+
+LOCK-BUSY
+
+Status-ActiveHostGroup
+
+#/# 
+
+## All statuses are Null to start.  
+## Each of these are actually tasks such as Patch.  The Task ( that gets run ) is paired with a Status.  
+## The objective of the task it to run until it completes successfullly and sets the Status.  
+
+Patch-DbAndWeb1
+Status-DbAndWeb1_PatchesApplied
+
+Reboot-DbAndWeb1
+Status-DbAndWeb1_Rebooted
+
+Services-DbAndWeb1
+Status-DbAndWeb1_ServicesHealty
+
+Flip-DatabaseHa
+Status-DatabaseHa_flipped
+
+Patch-DbAndWeb2
+Status-DbAndWeb2_PatchesApplied
+
+Reboot-DbAndWeb2
+Status-DbAndWeb2_Rebooted
+
+Services-DbAndWeb2
+Status-DbAndWeb2_ServicesHealty
+
+Flip-DatabaseHa
+Status-DatabaseHa_flipped
+
+Check-DatabaseHa
+Status-DatabaseHa_syncAndPrimary 
+
+##  this is an example patch, the system that is like this also had an F5 which I did not cover in this until people undstand this. 
+
+The way this will run first time is: 
+Status-DbAndWeb1_PatchesApplied=Null
+runs: Patch-DbAndWeb1
+
+#there is a loop I call TaskerLoop, that monitors until the task is done ( Status-DbAndWeb1_PatchesApplied)
+# Loop2 Status-DbAndWeb1_PatchesApplied is set, but Status-DbAndWeb1_Rebooted is not so it runs:  Reboot-DbAndWeb1
+
+#Every time you complete a task you set the status to a non null value which means for this month it is complete.  and so on. 
